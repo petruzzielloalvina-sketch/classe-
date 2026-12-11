@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduChrome IA — Classe en Direct & Mini-Jeux</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Polices Plus Jakarta Sans, Inter & Fredoka -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons & FontAwesome -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            jakarta: ['Plus Jakarta Sans', 'sans-serif'],
+            display: ['Fredoka', 'sans-serif'],
+          },
+          colors: {
+            google: {
+              blue: '#1a73e8',
+              green: '#1e8e3e',
+              yellow: '#f9ab00',
+              red: '#d93025',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background: linear-gradient(145deg, #f4f7fe 0%, #f8fafc 55%, #eef6ff 100%);
+      min-height: 100vh;
+    }
+
+    .font-jakarta { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-display { font-family: 'Fredoka', sans-serif; }
+
+    /* Surlignage des notions clés dans le texte du cours */
+    .course-highlight {
+      background-color: #fef08a;
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.35rem;
+      font-weight: 600;
+      color: #854d0e;
+      transition: all 0.2s ease;
+    }
+
+    .course-highlight.hidden-highlight {
+      background-color: transparent;
+      color: inherit;
+      padding: 0;
+      font-weight: inherit;
+    }
+
+    /* Cartes effet verre dépoli */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+
+    /* Boutons tactiles avec effet 3D */
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+    .btn-3d-blue { box-shadow: 0 4px 0 #1557b0; }
+    .btn-3d-blue:active:not(:disabled) { box-shadow: 0 1px 0 #1557b0; }
+
+    .btn-3d-green { box-shadow: 0 4px 0 #13652c; }
+    .btn-3d-green:active:not(:disabled) { box-shadow: 0 1px 0 #13652c; }
+
+    .btn-3d-amber { box-shadow: 0 4px 0 #b45309; }
+    .btn-3d-amber:active:not(:disabled) { box-shadow: 0 1px 0 #b45309; }
+
+    .btn-3d-purple { box-shadow: 0 4px 0 #6d28d9; }
+    .btn-3d-purple:active:not(:disabled) { box-shadow: 0 1px 0 #6d28d9; }
+
+    .btn-3d-red { box-shadow: 0 4px 0 #991b1b; }
+    .btn-3d-red:active:not(:disabled) { box-shadow: 0 1px 0 #991b1b; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float { animation: floatSlow 3s ease-in-out infinite; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- BARRE SUPÉRIEURE GOOGLE / CHROME EDUCATION -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Identité -->
+      <div class="flex items-center gap-3">
+        <div class="relative w-10 h-10 rounded-2xl bg-[#1a73e8] flex items-center justify-center text-white shadow-sm">
+          <i class="fa-brands fa-chrome text-xl"></i>
+          <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 leading-none rounded-full bg-[#f9ab00] border-2 border-white text-[9px] font-extrabold text-slate-950">LIVE</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-jakarta text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+              EduChrome <span class="text-[#1a73e8]">IA</span>
+            </h1>
+            <span id="firebase-status-pill" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-[#1e8e3e] border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#1e8e3e] mr-1.5 animate-pulse"></span>Classe Synchronisée
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">Cours générés par IA • Code de salle instantané • Suivi en direct</p>
+        </div>
+      </div>
+
+      <!-- Bascule Élève (Défaut) / Enseignant -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200">
+          <button id="nav-student-btn" onclick="switchAppMode('student')"
+            class="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-[#1a73e8] shadow-xs cursor-pointer">
+            <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+            <span>Élève (Rejoindre)</span>
+          </button>
+          <button id="nav-teacher-btn" onclick="switchAppMode('teacher')"
+            class="px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer">
+            <i data-lucide="presentation" class="w-4 h-4"></i>
+            <span>Enseignant</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENEUR DE NOTIFICATIONS TOAST -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- CONTENU PRINCIPAL -->
+  <main class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- =================================================================== -->
+    <!-- VUE 1 : ESPACE ÉLÈVE (AFFICHÉ PAR DÉFAUT POUR ACCÈS IMMÉDIAT)       -->
+    <!-- =================================================================== -->
+    <section id="student-view" class="space-y-6">
+
+      <!-- ÉTAPE 0 : ÉCRAN DE CONNEXION À LA SALLE (CODE À 4 CARACTÈRES) -->
+      <div id="student-join-stage" class="max-w-md mx-auto pt-2 sm:pt-6">
+        <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-lg border border-blue-100 space-y-6">
+          <div class="text-center space-y-2">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-blue-50 text-[#1a73e8] flex items-center justify-center text-3xl shadow-xs border border-blue-100">
+              🚀
+            </div>
+            <h2 class="font-jakarta text-2xl font-extrabold text-slate-900">Rejoindre la classe</h2>
+            <p class="text-sm text-slate-500">Entre le code à 4 caractères affiché au tableau par ton professeur.</p>
+          </div>
+
+          <form onsubmit="handleStudentJoinSubmit(event)" class="space-y-5">
+            <!-- Code de salle -->
+            <div>
+              <label for="join-room-code" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5 text-center">
+                Code de la salle (4 caractères)
+              </label>
+              <input id="join-room-code" type="text" maxlength="4" autocomplete="off" placeholder="EX: A7K9" required
+                oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
+                class="w-full py-3.5 px-4 rounded-2xl border-2 border-slate-300 focus:border-[#1a73e8] focus:ring-4 focus:ring-blue-100 outline-none text-center font-jakarta text-3xl font-extrabold tracking-[0.35em] uppercase text-slate-900 bg-slate-50/70 transition" />
+            </div>
+
+            <!-- Prénom / Pseudo -->
+            <div>
+              <label for="join-student-name" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                Ton prénom ou pseudo
+              </label>
+              <input id="join-student-name" type="text" maxlength="20" placeholder="Ex: Léo, Sarah..." required
+                class="w-full py-3 px-4 rounded-2xl border-2 border-slate-200 focus:border-[#1a73e8] focus:ring-4 focus:ring-blue-100 outline-none font-semibold text-base text-slate-900 transition" />
+            </div>
+
+            <!-- Sélecteur d'Avatar Emoji -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                Choisis ton avatar
+              </label>
+              <div id="avatar-picker-grid" class="grid grid-cols-6 gap-2">
+                <!-- Généré en JS -->
+              </div>
+            </div>
+
+            <button id="join-room-btn" type="submit"
+              class="w-full py-4 px-6 rounded-2xl bg-[#1a73e8] hover:bg-blue-600 text-white font-jakarta font-bold text-base sm:text-lg btn-3d btn-3d-blue flex items-center justify-center gap-2.5 cursor-pointer">
+              <span>Rejoindre le cours</span>
+              <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+          </form>
+
+          <!-- Accès rapide mode démonstration solo -->
+          <div class="pt-4 border-t border-slate-100 text-center">
+            <button type="button" onclick="joinOfflineDemoMode()" class="text-xs font-semibold text-slate-500 hover:text-[#1a73e8] transition underline underline-offset-2 cursor-pointer">
+              Pas de code ? Tester le cours de démonstration en solo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTENEUR ACTIF DE L'ÉLÈVE UNE FOIS CONNECTÉ -->
+      <div id="student-active-session" class="hidden space-y-6">
+        <!-- En-tête de session élève -->
+        <div class="glass-card rounded-2xl p-4 shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div id="student-session-avatar" class="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-2xl">
+              🦊
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="student-session-name" class="text-xs font-extrabold uppercase tracking-wider text-[#1a73e8]">Élève</span>
+                <span id="student-room-pill" class="px-2 py-0.5 rounded-md bg-slate-900 text-white font-mono text-xs font-bold">SALLE: DEMO</span>
+                <span id="student-level-tag" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-semibold">Collège</span>
+              </div>
+              <h2 id="student-header-title" class="font-jakarta text-base sm:text-lg font-extrabold text-slate-900">Titre du cours</h2>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 sm:gap-3">
+            <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-xl">
+              <i class="fa-solid fa-star text-[#f9ab00]"></i>
+              <span class="text-xs font-bold text-amber-900 uppercase">Score :</span>
+              <span id="student-total-score" class="font-display font-bold text-lg text-amber-700">0</span>
+            </div>
+
+            <button onclick="leaveStudentRoom()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-[#d93025] text-slate-600 text-xs font-bold transition cursor-pointer" title="Quitter la salle">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- ÉTAPE 1 : LECTURE ACTIVE DU COURS -->
+        <div id="student-reading-stage" class="max-w-4xl mx-auto">
+          <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div class="flex items-center gap-2.5 text-sm font-bold text-slate-700">
+                <span class="w-7 h-7 rounded-full bg-[#1a73e8] text-white flex items-center justify-center text-xs font-extrabold">1</span>
+                <span>Lis attentivement le cours avant de lancer les mini-jeux !</span>
+              </div>
+
+              <button id="toggle-highlight-btn" onclick="toggleHighlights()"
+                class="px-3.5 py-1.5 rounded-xl bg-yellow-100 hover:bg-yellow-200 text-yellow-900 text-xs font-bold border border-yellow-300 transition flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="highlighter" class="w-3.5 h-3.5"></i>
+                <span>Surligner les notions clés : OUI</span>
+              </button>
+            </div>
+
+            <article id="student-course-article" class="space-y-6 text-slate-700 leading-relaxed text-base sm:text-lg">
+              <!-- Contenu injecté -->
+            </article>
+
+            <div class="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <p class="text-xs sm:text-sm text-slate-500 flex items-center gap-1.5">
+                <i data-lucide="book-open-check" class="w-4 h-4 text-[#1a73e8]"></i>
+                <span>Tu pourras rouvrir le cours à tout moment pendant les jeux.</span>
+              </p>
+              <button onclick="finishReadingAndStartGames()"
+                class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-[#1e8e3e] hover:bg-emerald-600 text-white font-jakarta font-bold text-base btn-3d btn-3d-green flex items-center justify-center gap-2.5 cursor-pointer">
+                <span>J'ai fini de lire — Passer aux jeux</span>
+                <i data-lucide="arrow-right" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ÉTAPE 2 : HUB DES 3 MINI-JEUX INTERACTIFS -->
+        <div id="student-games-stage" class="hidden max-w-4xl mx-auto space-y-6">
+          <div class="grid grid-cols-3 gap-2 sm:gap-4">
+            <button id="tab-game-1" onclick="selectMiniGame(1)" class="p-3 sm:p-4 rounded-2xl border-2 border-[#1a73e8] bg-white shadow-xs text-left transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase text-[#1a73e8]">Jeu 1/3</span>
+                <h4 class="font-jakarta font-bold text-sm sm:text-base text-slate-900">Quiz Chrono</h4>
+              </div>
+              <span id="badge-game-1" class="self-start sm:self-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-[#1a73e8]">En cours</span>
+            </button>
+
+            <button id="tab-game-2" onclick="selectMiniGame(2)" class="p-3 sm:p-4 rounded-2xl border-2 border-slate-200 bg-white/80 hover:bg-white text-left transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase text-amber-600">Jeu 2/3</span>
+                <h4 class="font-jakarta font-bold text-sm sm:text-base text-slate-900">Vrai / Faux</h4>
+              </div>
+              <span id="badge-game-2" class="self-start sm:self-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-500">À jouer</span>
+            </button>
+
+            <button id="tab-game-3" onclick="selectMiniGame(3)" class="p-3 sm:p-4 rounded-2xl border-2 border-slate-200 bg-white/80 hover:bg-white text-left transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer">
+              <div>
+                <span class="text-[11px] font-extrabold uppercase text-purple-600">Jeu 3/3</span>
+                <h4 class="font-jakarta font-bold text-sm sm:text-base text-slate-900">Concepts</h4>
+              </div>
+              <span id="badge-game-3" class="self-start sm:self-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-500">À jouer</span>
+            </button>
+          </div>
+
+          <div id="active-game-container" class="glass-card rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200">
+            <!-- Mini-jeu actif injecté -->
+          </div>
+        </div>
+
+        <!-- ÉTAPE 3 : RÉSULTATS FINAUX DE L'ÉLÈVE -->
+        <div id="student-results-stage" class="hidden max-w-2xl mx-auto">
+          <div class="glass-card rounded-3xl p-8 shadow-lg border-2 border-amber-300 text-center space-y-6 bg-gradient-to-b from-white to-amber-50/50">
+            <div id="result-badge-icon" class="w-24 h-24 mx-auto rounded-3xl bg-amber-100 text-amber-950 flex items-center justify-center text-5xl shadow-sm animate-float">
+              🏆
+            </div>
+
+            <div class="space-y-1">
+              <span id="result-rank-tag" class="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider">
+                Expert du Cours
+              </span>
+              <h2 class="font-jakarta text-3xl font-extrabold text-slate-900">Bravo ! Parcours terminé</h2>
+              <p class="text-slate-600 text-sm sm:text-base">Ton score final a été envoyé au tableau de bord de ton professeur.</p>
+            </div>
+
+            <div id="result-stars" class="flex items-center justify-center gap-3 text-4xl">
+              <i class="fa-solid fa-star text-[#f9ab00]"></i>
+              <i class="fa-solid fa-star text-[#f9ab00]"></i>
+              <i class="fa-solid fa-star text-[#f9ab00]"></i>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 bg-white p-4 rounded-2xl border border-slate-200">
+              <div>
+                <p class="text-xs text-slate-500 font-semibold">Quiz Chrono</p>
+                <p id="final-score-g1" class="font-display text-xl font-bold text-[#1a73e8]">0 pts</p>
+              </div>
+              <div class="border-x border-slate-100">
+                <p class="text-xs text-slate-500 font-semibold">Vrai / Faux</p>
+                <p id="final-score-g2" class="font-display text-xl font-bold text-amber-600">0 pts</p>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500 font-semibold">Concepts</p>
+                <p id="final-score-g3" class="font-display text-xl font-bold text-purple-600">0 pts</p>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-900 text-white">
+              <p class="text-xs uppercase tracking-wider text-slate-400 font-bold">Score Total Synchronisé</p>
+              <p id="final-total-points" class="font-display text-4xl font-bold text-[#f9ab00] mt-1">0 points</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <button onclick="replayGamesForStudent()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#1a73e8] hover:bg-blue-600 text-white font-bold text-sm btn-3d btn-3d-blue flex items-center justify-center gap-2 cursor-pointer">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                <span>Améliorer mon score</span>
+              </button>
+              <button onclick="openCourseDrawer()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+                <i data-lucide="book-open" class="w-4 h-4"></i>
+                <span>Relire le cours</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOUTON FLOTTANT "RELIRE LE COURS" PENDANT LES MINI-JEUX -->
+      <button id="floating-read-course-btn" onclick="openCourseDrawer()"
+        class="hidden fixed bottom-5 left-5 z-40 px-4 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-xl border border-slate-700 flex items-center gap-2.5 transition transform hover:scale-105 cursor-pointer">
+        <span class="w-7 h-7 rounded-xl bg-[#1a73e8] flex items-center justify-center">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+        </span>
+        <span>Relire le cours</span>
+      </button>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VUE 2 : ESPACE ENSEIGNANT (GÉNÉRATEUR IA + SALLE EN DIRECT)         -->
+    <!-- =================================================================== -->
+    <section id="teacher-view" class="hidden space-y-6">
+
+      <!-- PANNEAU A : TABLEAU DE BORD EN DIRECT (AFFICHÉ QUAND UNE SALLE EST OUVERTE) -->
+      <div id="teacher-live-dashboard" class="hidden space-y-6">
+        <!-- Bannière Code de Salle à projeter au tableau -->
+        <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-md border-2 border-[#1a73e8] bg-gradient-to-r from-blue-50/90 via-white to-indigo-50/80">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="space-y-2">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-[#1e8e3e] text-xs font-extrabold uppercase tracking-wider">
+                <span class="w-2 h-2 rounded-full bg-[#1e8e3e] animate-ping"></span> Salle de classe ouverte en direct
+              </div>
+              <h2 id="live-course-title" class="font-jakarta text-2xl sm:text-3xl font-extrabold text-slate-900">
+                Les secrets du Système Solaire
+              </h2>
+              <p class="text-sm text-slate-600">
+                Demandez à vos élèves d'ouvrir l'application et d'entrer le code ci-contre, ou partagez le lien direct.
+              </p>
+              <div class="flex flex-wrap items-center gap-2.5 pt-2">
+                <button onclick="copyLiveRoomLink()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer">
+                  <i data-lucide="link" class="w-4 h-4 text-[#f9ab00]"></i>
+                  <span>Copier le lien direct élève</span>
+                </button>
+                <button onclick="simulateDemoStudent()" class="px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1a73e8] border border-blue-200 text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer">
+                  <i data-lucide="user-plus" class="w-4 h-4"></i>
+                  <span>Simuler un élève</span>
+                </button>
+                <button onclick="closeLiveRoomAndEdit()" class="px-4 py-2 rounded-xl bg-white hover:bg-rose-50 text-[#d93025] border border-rose-200 text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer">
+                  <i data-lucide="power" class="w-4 h-4"></i>
+                  <span>Clore la session / Nouveau cours</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bloc Géant Code de Salle pour vidéoprojecteur -->
+            <div class="bg-white border-2 border-slate-900 rounded-3xl p-5 sm:p-6 text-center shadow-lg shrink-0 min-w-[230px]">
+              <p class="text-xs font-extrabold uppercase tracking-widest text-slate-400">Code de Salle</p>
+              <div id="live-room-code-display" class="font-jakarta text-5xl sm:text-6xl font-extrabold tracking-[0.18em] text-[#1a73e8] my-1 select-all">
+                A7K9
+              </div>
+              <p id="live-students-counter" class="text-xs font-bold text-slate-600 bg-slate-100 py-1 px-3 rounded-full inline-block mt-1">
+                0 élève connecté
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grille : Podium de la classe + Liste des élèves en temps réel -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Colonne Gauche (8 cols) : Suivi en temps réel des élèves -->
+          <div class="lg:col-span-8 glass-card rounded-3xl p-6 shadow-xs border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-blue-50 text-[#1a73e8] flex items-center justify-center">
+                  <i data-lucide="users" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-jakarta text-lg font-extrabold text-slate-900">Progression de la classe en direct</h3>
+                  <p class="text-xs text-slate-500">Mise à jour automatique dès qu'un élève lit ou répond</p>
+                </div>
+              </div>
+            </div>
+
+            <div id="live-students-list" class="space-y-3">
+              <!-- État vide initial -->
+              <div class="text-center py-12 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 space-y-2">
+                <div class="text-4xl">📡</div>
+                <p class="font-jakarta font-bold text-slate-700">En attente des élèves...</p>
+                <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                  Dès qu'un élève saisit le code de salle affiché ci-dessus, son prénom, son avatar et son avancement apparaîtront ici en direct.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Colonne Droite (4 cols) : Podium Top 3 & Statistiques -->
+          <div class="lg:col-span-4 space-y-6">
+            <div class="glass-card rounded-3xl p-6 shadow-xs border border-amber-200 bg-gradient-to-b from-white to-amber-50/40 space-y-4">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                  <i data-lucide="trophy" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-jakarta text-lg font-extrabold text-slate-900">Podium de la classe</h3>
+              </div>
+
+              <div id="live-podium-container" class="space-y-2.5">
+                <p class="text-xs text-slate-500 italic py-4 text-center">Le podium s'affichera dès les premiers points marqués.</p>
+              </div>
+            </div>
+
+            <!-- Résumé rapide du cours actif -->
+            <div class="glass-card rounded-3xl p-5 shadow-xs border border-slate-200 space-y-3">
+              <h4 class="font-jakarta text-sm font-extrabold text-slate-800 uppercase tracking-wider">Aperçu du cours actif</h4>
+              <p id="live-course-summary" class="text-xs text-slate-600 line-clamp-4 leading-relaxed"></p>
+              <button onclick="openCourseDrawer()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+                <span>Afficher le texte complet du cours</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANNEAU B : STUDIO DE CRÉATION IA & ÉDITEUR DE COURS -->
+      <div id="teacher-creation-studio" class="space-y-6">
+        <!-- Générateur IA -->
+        <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-xs border border-blue-100 bg-gradient-to-r from-white via-blue-50/40 to-indigo-50/30">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5 max-w-2xl">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 text-[#1a73e8] text-xs font-extrabold uppercase tracking-wider">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Générateur Pédagogique IA
+              </div>
+              <h2 class="font-jakarta text-2xl sm:text-3xl font-extrabold text-slate-900">
+                Préparez un cours et lancez votre salle de classe
+              </h2>
+              <p class="text-slate-600 text-sm">
+                Saisissez un thème : l'IA génère le cours structuré avec notions clés, 4 QCM, 4 Vrai/Faux et 4 paires de concepts.
+              </p>
+            </div>
+            <button type="button" onclick="loadInstantDemoCourse()" class="self-start lg:self-center px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs sm:text-sm transition flex items-center gap-2 border border-amber-300 cursor-pointer">
+              <i data-lucide="zap" class="w-4 h-4"></i>
+              <span>Cours Démo : Système Solaire</span>
+            </button>
+          </div>
+
+          <div class="mt-6 grid grid-cols-1 md:grid-cols-12 gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div class="md:col-span-5">
+              <label for="topic-input" class="block text-xs font-extrabold uppercase tracking-wide text-slate-500 mb-1.5">
+                1. Sujet du cours *
+              </label>
+              <input id="topic-input" type="text" placeholder="Ex: La Révolution française, Les volcans..." value="Les secrets du Système Solaire"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#1a73e8] focus:ring-2 focus:ring-blue-100 outline-none font-semibold text-slate-800 transition" />
+            </div>
+
+            <div class="md:col-span-3">
+              <label for="level-select" class="block text-xs font-extrabold uppercase tracking-wide text-slate-500 mb-1.5">
+                2. Niveau scolaire
+              </label>
+              <select id="level-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#1a73e8] outline-none font-semibold text-slate-800 bg-white">
+                <option value="Primaire (CE2 - CM2)">Primaire (CE2 - CM2)</option>
+                <option value="Collège (6ème - 3ème)" selected>Collège (6ème - 3ème)</option>
+                <option value="Lycée (Seconde - Terminale)">Lycée (Seconde - Terminale)</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-4">
+              <label for="tone-select" class="block text-xs font-extrabold uppercase tracking-wide text-slate-500 mb-1.5">
+                3. Ton pédagogique
+              </label>
+              <select id="tone-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#1a73e8] outline-none font-semibold text-slate-800 bg-white">
+                <option value="Ludique et captivant avec anecdotes">🎲 Ludique & Captivant</option>
+                <option value="Aventure narrative immersive">🗺️ Histoire Immersive</option>
+                <option value="Clair, structuré et rigoureux">🎓 Structuré & Académique</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-12 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <span class="text-slate-400 font-semibold mr-1">Thèmes rapides :</span>
+                <button type="button" onclick="setQuickTopic('La photosynthèse des plantes')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#1a73e8] text-slate-600 font-medium transition cursor-pointer">🌱 Photosynthèse</button>
+                <button type="button" onclick="setQuickTopic('Les volcans et séismes')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#1a73e8] text-slate-600 font-medium transition cursor-pointer">🌋 Volcans</button>
+                <button type="button" onclick="setQuickTopic('La Révolution française de 1789')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#1a73e8] text-slate-600 font-medium transition cursor-pointer">🏰 Révolution 1789</button>
+                <button type="button" onclick="setQuickTopic('Les fractions en mathématiques')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-[#1a73e8] text-slate-600 font-medium transition cursor-pointer">➗ Fractions</button>
+              </div>
+
+              <button id="generate-btn" type="button" onclick="generateCourseWithAI()"
+                class="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#1a73e8] hover:bg-blue-600 text-white font-jakarta font-bold text-sm btn-3d btn-3d-blue flex items-center justify-center gap-2 cursor-pointer">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>Générer le cours avec l'IA</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Barre de chargement IA -->
+          <div id="ai-loading-box" class="hidden mt-5 p-5 rounded-2xl bg-blue-50 border border-blue-200 flex items-center gap-4">
+            <div class="w-9 h-9 rounded-full border-4 border-[#1a73e8] border-t-transparent animate-spin shrink-0"></div>
+            <div>
+              <p id="ai-loading-title" class="font-jakarta font-bold text-blue-950 text-sm sm:text-base">Génération du cours en cours...</p>
+              <p id="ai-loading-sub" class="text-xs text-blue-700">Structuration des notions clés et création des 3 mini-jeux pédagogiques.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Éditeur du cours préparé + Bouton LANCER LA SALLE -->
+        <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-xs border border-slate-200 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-[#1e8e3e]">Préparation de la séance</span>
+              <h3 class="font-jakarta text-xl font-extrabold text-slate-900">Éditeur du cours et des 3 mini-jeux</h3>
+            </div>
+            <button type="button" onclick="launchLiveClassroom()"
+              class="px-6 py-3.5 rounded-2xl bg-[#1e8e3e] hover:bg-emerald-600 text-white font-jakarta font-bold text-sm sm:text-base btn-3d btn-3d-green flex items-center justify-center gap-2.5 cursor-pointer">
+              <i data-lucide="radio" class="w-5 h-5"></i>
+              <span>Lancer la salle en direct</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label for="edit-course-title" class="block text-xs font-bold uppercase text-slate-500 mb-1">Titre du cours</label>
+              <input id="edit-course-title" type="text" oninput="syncEditorToCourseData()"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#1a73e8] outline-none font-bold text-slate-800" />
+            </div>
+            <div>
+              <label for="edit-course-level" class="block text-xs font-bold uppercase text-slate-500 mb-1">Niveau affiché</label>
+              <input id="edit-course-level" type="text" oninput="syncEditorToCourseData()"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#1a73e8] outline-none font-semibold text-slate-800" />
+            </div>
+          </div>
+
+          <div id="teacher-sections-editor" class="space-y-4">
+            <!-- Sections éditables injectées en JS -->
+          </div>
+
+          <!-- Aperçu détaillé des 3 mini-jeux générés -->
+          <div class="pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-2xl bg-blue-50/60 border border-blue-100 space-y-1.5">
+              <h4 class="font-jakarta font-bold text-sm text-[#1a73e8]">1. Quiz Chrono (4 QCM)</h4>
+              <p id="preview-g1-count" class="text-xs text-slate-600">4 questions prêtes • Bonus rapidité actif</p>
+              <p id="preview-g1-sample" class="text-[11px] text-slate-500 italic line-clamp-2"></p>
+            </div>
+            <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-100 space-y-1.5">
+              <h4 class="font-jakarta font-bold text-sm text-amber-700">2. Vrai ou Faux (4 affirmations)</h4>
+              <p id="preview-g2-count" class="text-xs text-slate-600">4 affirmations avec explications</p>
+              <p id="preview-g2-sample" class="text-[11px] text-slate-500 italic line-clamp-2"></p>
+            </div>
+            <div class="p-4 rounded-2xl bg-purple-50/60 border border-purple-100 space-y-1.5">
+              <h4 class="font-jakarta font-bold text-sm text-purple-700">3. Association de Concepts (4 paires)</h4>
+              <p id="preview-g3-count" class="text-xs text-slate-600">4 paires notion ↔ définition</p>
+              <p id="preview-g3-sample" class="text-[11px] text-slate-500 italic line-clamp-2"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TIROIR / MODALE POUR RELIRE LE COURS -->
+  <div id="course-drawer-modal" onclick="if(event.target === this) closeCourseDrawer()"
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-end">
+    <div class="w-full max-w-2xl h-full bg-white shadow-2xl flex flex-col">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="book-open" class="w-5 h-5 text-[#1a73e8]"></i>
+          <h3 id="drawer-course-title" class="font-jakarta font-extrabold text-lg text-slate-900">Support de cours</h3>
+        </div>
+        <button onclick="closeCourseDrawer()" class="p-2 rounded-xl hover:bg-slate-200 text-slate-600 transition cursor-pointer" title="Fermer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="drawer-course-content" class="p-6 overflow-y-auto space-y-5 text-slate-700 leading-relaxed flex-1">
+        <!-- Contenu injecté -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION & DONNÉES PÉDAGOGIQUES PRÉ-CALIBRÉES
+    // =========================================================================
+    const AVATARS = ['🦊', '🐼', '🦁', '🐸', '🦉', '🦄', '🐙', '🐯', '🐨', '🤖', '🚀', '🌟'];
+    const STORAGE_ROOMS_KEY = 'eduChrome_liveRooms_v1';
+    const broadcastChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('eduChrome_live_sync_v1') : null;
+
+    // Cours complet par défaut : Système Solaire
+    const DEMO_SOLAR_COURSE = {
+      title: 'Les secrets du Système Solaire',
+      level: 'Collège (6ème - 3ème)',
+      sections: [
+        {
+          heading: 'Le Soleil, notre étoile centrale',
+          text: 'Au centre de notre système se trouve le <span class="course-highlight">Soleil</span>, une étoile composée principalement d\'hydrogène et d\'hélium. Il concentre à lui seul plus de <span class="course-highlight">99,8 % de la masse totale</span> du Système Solaire et maintient les huit planètes en orbite grâce à la <span class="course-highlight">gravitation</span>.'
+        },
+        {
+          heading: 'Planètes telluriques et géantes',
+          text: 'Les quatre planètes les plus proches du Soleil (Mercure, Vénus, la Terre et Mars) sont des <span class="course-highlight">planètes telluriques</span> à surface rocheuse. Plus loin s\'étendent les <span class="course-highlight">géantes gazeuses</span> (Jupiter et Saturne) puis les <span class="course-highlight">géantes de glaces</span> (Uranus et Neptune).'
+        },
+        {
+          heading: 'La Terre et la ceinture d\'astéroïdes',
+          text: 'La <span class="course-highlight">Terre</span> se situe dans la zone habitable, ce qui permet la présence d\'eau liquide à sa surface. Entre Mars et Jupiter orbite la <span class="course-highlight">ceinture d\'astéroïdes</span>, un anneau de corps rocheux vestige de la formation du système.'
+        }
+      ],
+      games: {
+        qcm: [
+          {
+            question: 'Quel pourcentage de la masse du Système Solaire le Soleil représente-t-il environ ?',
+            options: ['Plus de 99,8 %', 'Environ 50 %', 'Près de 12 %', 'Moins de 1 %'],
+            correctIndex: 0,
+            explanation: 'Le Soleil regroupe plus de 99,8 % de toute la masse du Système Solaire.'
+          },
+          {
+            question: 'Quelle force maintient les planètes en orbite autour du Soleil ?',
+            options: ['Le magnétisme terrestre', 'La gravitation', 'La pression atmosphérique', 'L\'inertie thermique'],
+            correctIndex: 1,
+            explanation: 'La gravitation exerce l\'attraction qui maintient les astres sur leur orbite.'
+          },
+          {
+            question: 'Laquelle de ces planètes est une planète tellurique ?',
+            options: ['Jupiter', 'Saturne', 'Mars', 'Neptune'],
+            correctIndex: 2,
+            explanation: 'Mars est une planète rocheuse (tellurique), contrairement à Jupiter, Saturne et Neptune.'
+          },
+          {
+            question: 'Où se situe principalement la ceinture d\'astéroïdes ?',
+            options: ['Entre la Terre et la Lune', 'Entre Mars et Jupiter', 'Au-delà de Neptune', 'Entre Mercure et Vénus'],
+            correctIndex: 1,
+            explanation: 'La ceinture d\'astéroïdes se trouve entre les orbites de Mars et de Jupiter.'
+          }
+        ],
+        trueFalse: [
+          {
+            statement: 'Le Soleil est principalement composé d\'hydrogène et d\'hélium.',
+            isTrue: true,
+            explanation: 'Vrai : comme la majorité des étoiles, le Soleil est surtout formé d\'hydrogène et d\'hélium.'
+          },
+          {
+            statement: 'Uranus et Neptune sont classées parmi les planètes telluriques.',
+            isTrue: false,
+            explanation: 'Faux : ce sont des géantes de glaces, situées loin du Soleil.'
+          },
+          {
+            statement: 'La présence d\'eau liquide en surface est favorisée par la position de la Terre dans la zone habitable.',
+            isTrue: true,
+            explanation: 'Vrai : la distance au Soleil permet des températures compatibles avec l\'eau liquide.'
+          },
+          {
+            statement: 'Les géantes gazeuses sont plus proches du Soleil que Mars.',
+            isTrue: false,
+            explanation: 'Faux : les quatre planètes telluriques précèdent Jupiter et Saturne.'
+          }
+        ],
+        matching: [
+          { concept: 'Soleil', match: 'Étoile centrale concentrant > 99,8 % de la masse' },
+          { concept: 'Planète tellurique', match: 'Planète rocheuse comme Mars ou la Terre' },
+          { concept: 'Gravitation', match: 'Force qui maintient les planètes en orbite' },
+          { concept: 'Ceinture d\'astéroïdes', match: 'Zone rocheuse située entre Mars et Jupiter' }
+        ]
+      }
+    };
+
+    // Banque de cours riches pour les thèmes rapides
+    const PRESET_TOPICS_DB = {
+      photosynthese: {
+        sections: [
+          {
+            heading: 'La capture de l\'énergie solaire',
+            text: 'La <span class="course-highlight">photosynthèse</span> est le processus vital par lequel les plantes vertes fabriquent leur matière organique. Grâce à un pigment vert appelé <span class="course-highlight">chlorophylle</span> présent dans leurs feuilles, elles captent l\'énergie lumineuse du Soleil.'
+          },
+          {
+            heading: 'Les ingrédients indispensables',
+            text: 'Pour réaliser cette réaction chimique, la plante absorbe de l\'<span class="course-highlight">eau et des sels minéraux</span> par ses racines, ainsi que du <span class="course-highlight">dioxyde de carbone (CO₂)</span> de l\'air par de minuscules orifices nommés stomates.'
+          },
+          {
+            heading: 'Production de glucose et de dioxygène',
+            text: 'À l\'issue de la photosynthèse, la plante produit du <span class="course-highlight">glucose</span> (un sucre qui la nourrit) et rejette du <span class="course-highlight">dioxygène (O₂)</span> dans l\'atmosphère, indispensable à la respiration des êtres vivants.'
+          }
+        ],
+        games: {
+          qcm: [
+            {
+              question: 'Quel pigment permet aux feuilles de capter l\'énergie lumineuse du Soleil ?',
+              options: ['La chlorophylle', 'L\'hémoglobine', 'La mélanine', 'La kératine'],
+              correctIndex: 0,
+              explanation: 'La chlorophylle donne leur couleur verte aux feuilles et capte la lumière.'
+            },
+            {
+              question: 'Quel gaz les plantes absorbent-elles dans l\'air pour la photosynthèse ?',
+              options: ['Le dioxyde de carbone (CO₂)', 'Le diazote (N₂)', 'L\'hélium', 'Le méthane'],
+              correctIndex: 0,
+              explanation: 'Les plantes captent le CO₂ par les stomates de leurs feuilles.'
+            },
+            {
+              question: 'Par quelle partie de la plante l\'eau et les sels minéraux sont-ils absorbés ?',
+              options: ['Les racines', 'Les pétales', 'L\'écorce', 'Les graines'],
+              correctIndex: 0,
+              explanation: 'Les poils absorbants des racines puisent l\'eau et les sels minéraux dans le sol.'
+            },
+            {
+              question: 'Que rejette la plante dans l\'air lors de la photosynthèse ?',
+              options: ['Du dioxygène (O₂)', 'Du monoxyde de carbone', 'De l\'hydrogène liquide', 'De l\'ozone'],
+              correctIndex: 0,
+              explanation: 'La photosynthèse libère du dioxygène (O₂) dans l\'atmosphère.'
+            }
+          ],
+          trueFalse: [
+            {
+              statement: 'La photosynthèse nécessite de l\'énergie lumineuse pour fonctionner.',
+              isTrue: true,
+              explanation: 'Vrai : le mot "photo" signifie lumière, indispensable au déclenchement de la réaction.'
+            },
+            {
+              statement: 'Les plantes absorbent le dioxyde de carbone principalement par leurs racines.',
+              isTrue: false,
+              explanation: 'Faux : le CO₂ entre par les feuilles via les stomates.'
+            },
+            {
+              statement: 'Le glucose fabriqué sert de nourriture énergétique à la plante.',
+              isTrue: true,
+              explanation: 'Vrai : le glucose permet à la plante de croître et de produire ses réserves.'
+            },
+            {
+              statement: 'La photosynthèse consomme du dioxygène et rejette du CO₂.',
+              isTrue: false,
+              explanation: 'Faux : c\'est l\'inverse ! Elle consomme du CO₂ et libère du dioxygène.'
+            }
+          ],
+          matching: [
+            { concept: 'Chlorophylle', match: 'Pigment vert captant l\'énergie lumineuse' },
+            { concept: 'Stomates', match: 'Minuscules orifices des feuilles laissant entrer le CO₂' },
+            { concept: 'Glucose', match: 'Sucre produit pour nourrir la plante' },
+            { concept: 'Dioxygène (O₂)', match: 'Gaz vital rejeté dans l\'atmosphère' }
+          ]
+        }
+      },
+      volcans: {
+        sections: [
+          {
+            heading: 'De la chambre magmatique à l\'éruption',
+            text: 'Sous la croûte terrestre, des roches en fusion forment le <span class="course-highlight">magma</span>, stocké dans une <span class="course-highlight">chambre magmatique</span>. Sous l\'effet des gaz sous pression, le magma remonte par la cheminée volcanique et devient de la <span class="course-highlight">lave</span> en surface.'
+          },
+          {
+            heading: 'Volcans effusifs et explosifs',
+            text: 'Un volcan <span class="course-highlight">effusif</span> (volcan rouge) libère une lave fluide qui s\'écoule calmement en longues coulées. À l\'inverse, un volcan <span class="course-highlight">explosif</span> (volcan gris) possède un magma visqueux qui provoque de violentes explosions et des nuées ardentes.'
+          },
+          {
+            heading: 'Les séismes et les plaques tectoniques',
+            text: 'La surface de la Terre est découpée en <span class="course-highlight">plaques tectoniques</span> mobiles. Lorsqu\'elles frottent ou se bloquent le long d\'une <span class="course-highlight">faille</span>, la rupture brutale libère de l\'énergie sous forme d\'ondes : c\'est un séisme.'
+          }
+        ],
+        games: {
+          qcm: [
+            {
+              question: 'Comment appelle-t-on le magma une fois qu\'il atteint la surface terrestre ?',
+              options: ['La lave', 'Le basalte froid', 'La cendre fossile', 'Le granite'],
+              correctIndex: 0,
+              explanation: 'En sortant du cratère et en perdant ses gaz, le magma prend le nom de lave.'
+            },
+            {
+              question: 'Quelle est la caractéristique principale d\'un volcan effusif ?',
+              options: ['Une lave fluide et des coulées régulières', 'Des nuées ardentes dévastatrices', 'Absence totale de lave', 'Uniquement des projections de glace'],
+              correctIndex: 0,
+              explanation: 'Les volcans effusifs (dits rouges) émettent une lave très fluide.'
+            },
+            {
+              question: 'Qu\'est-ce qui déclenche un séisme en profondeur ?',
+              options: ['La rupture brutale des roches le long d\'une faille', 'Les marées océaniques', 'Les vents violents en altitude', 'La rotation de la Lune'],
+              correctIndex: 0,
+              explanation: 'Les contraintes entre plaques tectoniques provoquent la rupture des roches au niveau d\'une faille.'
+            },
+            {
+              question: 'Où le magma s\'accumule-t-il avant une éruption ?',
+              options: ['Dans la chambre magmatique', 'Dans l\'atmosphère', 'Dans la croûte océanique supérieure', 'Dans le noyau interne'],
+              correctIndex: 0,
+              explanation: 'La chambre magmatique est le réservoir souterrain situé sous le volcan.'
+            }
+          ],
+          trueFalse: [
+            {
+              statement: 'Un volcan explosif possède un magma visqueux riche en gaz.',
+              isTrue: true,
+              explanation: 'Vrai : la viscosité empêche les gaz de s\'échapper doucement, causant des explosions.'
+            },
+            {
+              statement: 'Les plaques tectoniques sont totalement immobiles.',
+              isTrue: false,
+              explanation: 'Faux : elles se déplacent de quelques centimètres par an.'
+            },
+            {
+              statement: 'Le point en profondeur où naît un séisme est lié à une faille.',
+              isTrue: true,
+              explanation: 'Vrai : le foyer du séisme se situe sur le plan de faille qui casse.'
+            },
+            {
+              statement: 'Les volcans effusifs sont surnommés les "volcans gris".',
+              isTrue: false,
+              explanation: 'Faux : ce sont les volcans explosifs (panaches de cendres) qui sont dits "gris".'
+            }
+          ],
+          matching: [
+            { concept: 'Chambre magmatique', match: 'Réservoir souterrain contenant le magma' },
+            { concept: 'Volcan effusif', match: 'Éruption calme avec coulées de lave fluide' },
+            { concept: 'Volcan explosif', match: 'Magma visqueux et projections violentes' },
+            { concept: 'Plaques tectoniques', match: 'Fragments mobiles de la lithosphère terrestre' }
+          ]
+        }
+      },
+      revolution: {
+        sections: [
+          {
+            heading: 'La crise de l\'Ancien Régime en 1789',
+            text: 'À la veille de 1789, la société française est divisée en trois ordres inégaux : le Clergé, la Noblesse et le <span class="course-highlight">Tiers État</span> (98 % de la population), qui paie seul les impôts. Face à une grave crise financière, le roi <span class="course-highlight">Louis XVI</span> convoque les États généraux à Versailles.'
+          },
+          {
+            heading: 'La prise de la Bastille (14 juillet 1789)',
+            text: 'Les députés du Tiers État se proclament <span class="course-highlight">Assemblée nationale</span> et prêtent le Serment du Jeu de paume. Le <span class="course-highlight">14 juillet 1789</span>, le peuple de Paris s\'empare de la forteresse royale de la <span class="course-highlight">Bastille</span>, symbole de l\'absolutisme.'
+          },
+          {
+            heading: 'La Déclaration des droits de l\'homme et du citoyen',
+            text: 'Dans la nuit du 4 août 1789, les <span class="course-highlight">privilèges féodaux</span> sont abolis. Le <span class="course-highlight">26 août 1789</span>, l\'Assemblée adopte la Déclaration des droits de l\'homme et du citoyen affirmant que les hommes naissent et demeurent libres et égaux en droits.'
+          }
+        ],
+        games: {
+          qcm: [
+            {
+              question: 'Quel ordre représentait environ 98 % de la population française en 1789 ?',
+              options: ['Le Tiers État', 'Le Clergé', 'La Noblesse', 'La Garde royale'],
+              correctIndex: 0,
+              explanation: 'Le Tiers État regroupait paysans, artisans, ouvriers et bourgeois.'
+            },
+            {
+              question: 'Quel événement majeur a lieu le 14 juillet 1789 à Paris ?',
+              options: ['La prise de la Bastille', 'Le sacre de Napoléon', 'La signature du traité de Verdun', 'La création de l\'euro'],
+              correctIndex: 0,
+              explanation: 'La prise de la Bastille marque la chute symbolique de l\'absolutisme royal.'
+            },
+            {
+              question: 'Quel texte fondamental est adopté le 26 août 1789 ?',
+              options: [
+                'La Déclaration des droits de l\'homme et du citoyen',
+                'Le Code civil',
+                'L\'Édit de Nantes',
+                'La Constitution de la Ve République'
+              ],
+              correctIndex: 0,
+              explanation: 'Elle proclame la liberté, l\'égalité devant la loi et la souveraineté nationale.'
+            },
+            {
+              question: 'Que se passe-t-il durant la nuit du 4 août 1789 ?',
+              options: ['L\'abolition des privilèges', 'La fuite à Varennes', 'La bataille de Valmy', 'La création du franc'],
+              correctIndex: 0,
+              explanation: 'L\'Assemblée vote la fin des droits seigneuriaux et des privilèges.'
+            }
+          ],
+          trueFalse: [
+            {
+              statement: 'Sous l\'Ancien Régime, la Noblesse et le Clergé payaient la majorité des impôts.',
+              isTrue: false,
+              explanation: 'Faux : ils bénéficiaient de privilèges fiscaux ; le Tiers État supportait l\'essentiel des impôts.'
+            },
+            {
+              statement: 'Louis XVI était le roi de France au début de la Révolution de 1789.',
+              isTrue: true,
+              explanation: 'Vrai : Louis XVI régnait depuis 1774 lorsqu\'il convoqua les États généraux.'
+            },
+            {
+              statement: 'La prise de la Bastille a eu lieu le 14 juillet 1789.',
+              isTrue: true,
+              explanation: 'Vrai : cette date est devenue la fête nationale française.'
+            },
+            {
+              statement: 'La Déclaration des droits de l\'homme affirme que tous les hommes naissent libres et égaux en droits.',
+              isTrue: true,
+              explanation: 'Vrai : c\'est le célèbre article premier du texte du 26 août 1789.'
+            }
+          ],
+          matching: [
+            { concept: 'Tiers État', match: 'Ordre regroupant 98 % des Français sans privilèges' },
+            { concept: '14 juillet 1789', match: 'Prise de la forteresse de la Bastille' },
+            { concept: 'Nuit du 4 août', match: 'Abolition des privilèges féodaux' },
+            { concept: '26 août 1789', match: 'Déclaration des droits de l\'homme et du citoyen' }
+          ]
+        }
+      },
+      fractions: {
+        sections: [
+          {
+            heading: 'Comprendre le numérateur et le dénominateur',
+            text: 'Une <span class="course-highlight">fraction</span> représente un partage en parts égales. Le nombre du haut s\'appelle le <span class="course-highlight">numérateur</span> (le nombre de parts prises) et celui du bas est le <span class="course-highlight">dénominateur</span> (le nombre total de parts égales dans l\'unité, toujours différent de zéro).'
+          },
+          {
+            heading: 'Fractions égales et simplification',
+            text: 'On obtient une <span class="course-highlight">fraction égale</span> en multipliant ou en divisant le numérateur et le dénominateur par un même nombre non nul. Par exemple, <span class="course-highlight">2/4 = 1/2</span> : on dit que l\'on a simplifié la fraction.'
+          },
+          {
+            heading: 'Additionner des fractions',
+            text: 'Pour additionner deux fractions ayant le <span class="course-highlight">même dénominateur</span>, on additionne uniquement les numérateurs et on conserve le dénominateur commun : par exemple <span class="course-highlight">1/5 + 2/5 = 3/5</span>.'
+          }
+        ],
+        games: {
+          qcm: [
+            {
+              question: 'Dans la fraction 3/7, comment s\'appelle le nombre 3 ?',
+              options: ['Le numérateur', 'Le dénominateur', 'Le quotient entier', 'Le multiple'],
+              correctIndex: 0,
+              explanation: 'Le numérateur est situé au-dessus de la barre de fraction.'
+            },
+            {
+              question: 'Quelle fraction est égale à 1/2 ?',
+              options: ['4/8', '2/5', '3/4', '1/3'],
+              correctIndex: 0,
+              explanation: 'En multipliant numérateur et dénominateur de 1/2 par 4, on obtient 4/8.'
+            },
+            {
+              question: 'Combien vaut 2/9 + 5/9 ?',
+              options: ['7/9', '7/18', '10/9', '3/9'],
+              correctIndex: 0,
+              explanation: 'On additionne les numérateurs (2 + 5 = 7) et on garde le dénominateur 9.'
+            },
+            {
+              question: 'Quelle valeur le dénominateur d\'une fraction ne peut-il jamais prendre ?',
+              options: ['0', '1', '10', '100'],
+              correctIndex: 0,
+              explanation: 'La division par zéro est impossible en mathématiques.'
+            }
+          ],
+          trueFalse: [
+            {
+              statement: 'Dans la fraction 5/8, le nombre 8 est le dénominateur.',
+              isTrue: true,
+              explanation: 'Vrai : le dénominateur indique en combien de parts égales l\'unité est partagée.'
+            },
+            {
+              statement: 'Pour calculer 1/4 + 2/4, on obtient 3/8.',
+              isTrue: false,
+              explanation: 'Faux : on n\'additionne pas les dénominateurs entre eux ; le résultat est 3/4.'
+            },
+            {
+              statement: 'La fraction 6/6 est égale à l\'unité 1.',
+              isTrue: true,
+              explanation: 'Vrai : lorsqu\'on prend 6 parts sur 6, on a l\'unité entière.'
+            },
+            {
+              statement: 'Simplifier une fraction change sa valeur numérique.',
+              isTrue: false,
+              explanation: 'Faux : une fraction simplifiée reste strictement égale à la fraction de départ.'
+            }
+          ],
+          matching: [
+            { concept: 'Numérateur', match: 'Nombre du haut indiquant les parts prises' },
+            { concept: 'Dénominateur', match: 'Nombre du bas indiquant le total de parts égales' },
+            { concept: 'Simplifier 4/8', match: 'Donne la fraction irréductible 1/2' },
+            { concept: '1/5 + 3/5', match: 'Égal à 4/5' }
+          ]
+        }
+      }
+    };
+
+    // =========================================================================
+    // ÉTAT GLOBAL DE L'APPLICATION
+    // =========================================================================
+    const appState = {
+      mode: 'student', // 'student' | 'teacher'
+      selectedAvatar: AVATARS[0],
+      highlightsEnabled: true,
+      courseData: structuredClone(DEMO_SOLAR_COURSE),
+      liveRoom: null,
+      studentSession: null
+    };
+
+    // État des 3 mini-jeux de l'élève
+    let currentGameTab = 1;
+    let qcmIndex = 0;
+    let qcmAnswered = false;
+    let qcmTimerInterval = null;
+    let qcmTimeLeft = 20;
+    let tfIndex = 0;
+    let tfAnswered = false;
+    let selectedMatchConcept = null;
+    let matchedPairsSet = new Set();
+    let shuffledMatches = [];
+
+    // =========================================================================
+    // GESTION DU STOCKAGE & SYNCHRONISATION TEMPS RÉEL
+    // =========================================================================
+    function loadAllRooms() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_ROOMS_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveRoomToStorage(room) {
+      try {
+        const rooms = loadAllRooms();
+        rooms[room.code] = room;
+        localStorage.setItem(STORAGE_ROOMS_KEY, JSON.stringify(rooms));
+      } catch (e) {
+        console.warn('Stockage local indisponible:', e);
+      }
+      if (broadcastChannel) {
+        broadcastChannel.postMessage({ type: 'ROOM_UPDATED', room });
+      }
+    }
+
+    function getRoomByCode(code) {
+      const normalized = (code || '').trim().toUpperCase();
+      if (appState.liveRoom && appState.liveRoom.code === normalized) {
+        const stored = loadAllRooms()[normalized];
+        return stored || appState.liveRoom;
+      }
+      const rooms = loadAllRooms();
+      return rooms[normalized] || null;
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-[#1e8e3e] text-white',
+        error: 'bg-[#d93025] text-white',
+        warning: 'bg-amber-500 text-slate-950',
+        info: 'bg-slate-900 text-white'
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 pointer-events-auto transition-all duration-200`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 220);
+      }, 3200);
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // BASCULE ENTRE MODE ÉLÈVE ET MODE ENSEIGNANT
+    // =========================================================================
+    function switchAppMode(mode) {
+      appState.mode = mode;
+      const studentView = document.getElementById('student-view');
+      const teacherView = document.getElementById('teacher-view');
+      const navStudentBtn = document.getElementById('nav-student-btn');
+      const navTeacherBtn = document.getElementById('nav-teacher-btn');
+
+      if (mode === 'student') {
+        studentView.classList.remove('hidden');
+        teacherView.classList.add('hidden');
+        navStudentBtn.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-[#1a73e8] shadow-xs cursor-pointer';
+        navTeacherBtn.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer';
+        updateFloatingCourseButton();
+      } else {
+        clearInterval(qcmTimerInterval);
+        studentView.classList.add('hidden');
+        teacherView.classList.remove('hidden');
+        document.getElementById('floating-read-course-btn').classList.add('hidden');
+        navTeacherBtn.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-[#1a73e8] shadow-xs cursor-pointer';
+        navStudentBtn.className = 'px-3.5 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900 cursor-pointer';
+        renderTeacherEditor();
+        renderTeacherLiveDashboard();
+      }
+      refreshIcons();
+    }
+
+    // =========================================================================
+    // ESPACE ÉLÈVE : CONNEXION, LECTURE, JEUX & RÉSULTATS
+    // =========================================================================
+    function renderAvatarPicker() {
+      const grid = document.getElementById('avatar-picker-grid');
+      grid.innerHTML = AVATARS.map(emoji => {
+        const active = emoji === appState.selectedAvatar;
+        return `
+          <button type="button" onclick="selectAvatar('${emoji}')"
+            class="h-11 rounded-xl text-xl flex items-center justify-center border-2 transition cursor-pointer ${
+              active ? 'border-[#1a73e8] bg-blue-50 scale-105 shadow-xs' : 'border-slate-200 bg-white hover:bg-slate-50'
+            }">${emoji}</button>
+        `;
+      }).join('');
+    }
+
+    function selectAvatar(emoji) {
+      appState.selectedAvatar = emoji;
+      renderAvatarPicker();
+    }
+
+    function handleStudentJoinSubmit(event) {
+      event.preventDefault();
+      const code = document.getElementById('join-room-code').value.trim().toUpperCase();
+      const name = document.getElementById('join-student-name').value.trim();
+
+      if (code.length !== 4) {
+        showToast('Le code de salle doit contenir exactement 4 caractères.', 'warning');
+        return;
+      }
+      if (!name) {
+        showToast('Merci d\'indiquer ton prénom ou pseudo.', 'warning');
+        return;
+      }
+
+      const room = getRoomByCode(code);
+      if (!room) {
+        showToast(`Aucune salle active trouvée avec le code "${code}".`, 'error');
+        return;
+      }
+
+      const studentId = 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const studentRecord = {
+        id: studentId,
+        name,
+        avatar: appState.selectedAvatar,
+        progressLabel: 'Lecture du cours',
+        scores: { g1: 0, g2: 0, g3: 0 },
+        totalScore: 0,
+        finished: false,
+        updatedAt: Date.now()
+      };
+
+      room.students[studentId] = studentRecord;
+      saveRoomToStorage(room);
+
+      appState.courseData = structuredClone(room.courseData);
+      appState.studentSession = {
+        roomCode: room.code,
+        studentId,
+        name,
+        avatar: appState.selectedAvatar,
+        isDemo: false,
+        progressLabel: 'Lecture du cours',
+        scores: { g1: 0, g2: 0, g3: 0 },
+        finished: false
+      };
+
+      resetGameBadges();
+      enterStudentActiveSession();
+      showToast(`Bienvenue ${name} dans la salle ${room.code} !`, 'success');
+    }
+
+    function joinOfflineDemoMode() {
+      const nameInput = document.getElementById('join-student-name').value.trim() || 'Élève Démo';
+      appState.courseData = structuredClone(DEMO_SOLAR_COURSE);
+      appState.studentSession = {
+        roomCode: 'DEMO',
+        studentId: 'demo_local',
+        name: nameInput,
+        avatar: appState.selectedAvatar,
+        isDemo: true,
+        progressLabel: 'Lecture du cours',
+        scores: { g1: 0, g2: 0, g3: 0 },
+        finished: false
+      };
+      resetGameBadges();
+      enterStudentActiveSession();
+      showToast('Mode démonstration solo activé.', 'info');
+    }
+
+    function leaveStudentRoom() {
+      clearInterval(qcmTimerInterval);
+      appState.studentSession = null;
+      document.getElementById('student-active-session').classList.add('hidden');
+      document.getElementById('student-join-stage').classList.remove('hidden');
+      document.getElementById('floating-read-course-btn').classList.add('hidden');
+      refreshIcons();
+    }
+
+    function enterStudentActiveSession() {
+      const s = appState.studentSession;
+      if (!s) return;
+
+      document.getElementById('student-join-stage').classList.add('hidden');
+      document.getElementById('student-active-session').classList.remove('hidden');
+
+      document.getElementById('student-session-avatar').textContent = s.avatar;
+      document.getElementById('student-session-name').textContent = s.name;
+      document.getElementById('student-room-pill').textContent = `SALLE: ${s.roomCode}`;
+      document.getElementById('student-level-tag').textContent = appState.courseData.level || 'Cours';
+      document.getElementById('student-header-title').textContent = appState.courseData.title || 'Cours';
+
+      updateStudentScoreHeader();
+      showStudentStage('reading');
+      renderStudentCourseReading();
+      refreshIcons();
+    }
+
+    function showStudentStage(stage) {
+      document.getElementById('student-reading-stage').classList.toggle('hidden', stage !== 'reading');
+      document.getElementById('student-games-stage').classList.toggle('hidden', stage !== 'games');
+      document.getElementById('student-results-stage').classList.toggle('hidden', stage !== 'results');
+      updateFloatingCourseButton();
+    }
+
+    function updateFloatingCourseButton() {
+      const btn = document.getElementById('floating-read-course-btn');
+      const isGamesOrResults = appState.mode === 'student' && appState.studentSession &&
+        (!document.getElementById('student-games-stage').classList.contains('hidden') ||
+         !document.getElementById('student-results-stage').classList.contains('hidden'));
+      btn.classList.toggle('hidden', !isGamesOrResults);
+    }
+
+    // Lecture du cours & surlignage
+    function renderStudentCourseReading() {
+      const article = document.getElementById('student-course-article');
+      const highlightClass = appState.highlightsEnabled ? '' : 'hidden-highlight';
+
+      article.innerHTML = (appState.courseData.sections || []).map((sec, idx) => {
+        const processedText = (sec.text || '').replace(
+          /class="course-highlight"/g,
+          `class="course-highlight ${highlightClass}"`
+        );
+        return `
+          <div class="p-5 rounded-2xl bg-slate-50/80 border border-slate-100 space-y-2">
+            <h3 class="font-jakarta text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-blue-100 text-[#1a73e8] text-xs font-extrabold flex items-center justify-center">${idx + 1}</span>
+              <span>${escapeHtml(sec.heading)}</span>
+            </h3>
+            <p class="text-slate-700">${processedText}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleHighlights() {
+      appState.highlightsEnabled = !appState.highlightsEnabled;
+      const btn = document.getElementById('toggle-highlight-btn');
+      btn.innerHTML = `
+        <i data-lucide="highlighter" class="w-3.5 h-3.5"></i>
+        <span>Surligner les notions clés : ${appState.highlightsEnabled ? 'OUI' : 'NON'}</span>
+      `;
+      renderStudentCourseReading();
+      refreshIcons();
+    }
+
+    function finishReadingAndStartGames() {
+      updateStudentProgress('Jeu 1/3 : Quiz Chrono');
+      showStudentStage('games');
+      selectMiniGame(1);
+    }
+
+    function getStudentTotalScore() {
+      const s = appState.studentSession;
+      if (!s) return 0;
+      return (s.scores.g1 || 0) + (s.scores.g2 || 0) + (s.scores.g3 || 0);
+    }
+
+    function updateStudentScoreHeader() {
+      document.getElementById('student-total-score').textContent = getStudentTotalScore();
+    }
+
+    function syncStudentToLiveRoom() {
+      updateStudentScoreHeader();
+      const s = appState.studentSession;
+      if (!s || s.isDemo) return;
+
+      const room = getRoomByCode(s.roomCode);
+      if (!room) return;
+
+      room.students[s.studentId] = {
+        id: s.studentId,
+        name: s.name,
+        avatar: s.avatar,
+        progressLabel: s.progressLabel,
+        scores: { ...s.scores },
+        totalScore: getStudentTotalScore(),
+        finished: s.finished,
+        updatedAt: Date.now()
+      };
+      saveRoomToStorage(room);
+    }
+
+    function updateStudentProgress(label, finished = false) {
+      if (!appState.studentSession) return;
+      appState.studentSession.progressLabel = label;
+      if (finished) appState.studentSession.finished = true;
+      syncStudentToLiveRoom();
+    }
+
+    function resetGameBadges() {
+      ['badge-game-1', 'badge-game-2', 'badge-game-3'].forEach((id, i) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = i === 0 ? 'En cours' : 'À jouer';
+        el.className = i === 0
+          ? 'self-start sm:self-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-[#1a73e8]'
+          : 'self-start sm:self-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-500';
+      });
+    }
+
+    // Sélection d'un mini-jeu
+    function selectMiniGame(gameNum) {
+      clearInterval(qcmTimerInterval);
+      currentGameTab = gameNum;
+
+      for (let i = 1; i <= 3; i++) {
+        const tab = document.getElementById(`tab-game-${i}`);
+        if (i === gameNum) {
+          tab.className = 'p-3 sm:p-4 rounded-2xl border-2 border-[#1a73e8] bg-white shadow-sm text-left transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer';
+        } else {
+          tab.className = 'p-3 sm:p-4 rounded-2xl border-2 border-slate-200 bg-white/80 hover:bg-white text-left transition flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer';
+        }
+      }
+
+      if (gameNum === 1) {
+        updateStudentProgress('Jeu 1/3 : Quiz Chrono');
+        qcmIndex = 0;
+        qcmAnswered = false;
+        renderQcmGame();
+      } else if (gameNum === 2) {
+        updateStudentProgress('Jeu 2/3 : Vrai / Faux');
+        tfIndex = 0;
+        tfAnswered = false;
+        renderTrueFalseGame();
+      } else if (gameNum === 3) {
+        updateStudentProgress('Jeu 3/3 : Concepts');
+        initMatchingGame();
+        renderMatchingGame();
+      }
+      refreshIcons();
+    }
+
+    // --- MINI-JEU 1 : QUIZ CHRONO ---
+    function renderQcmGame() {
+      clearInterval(qcmTimerInterval);
+      const questions = appState.courseData.games.qcm || [];
+      const container = document.getElementById('active-game-container');
+
+      if (qcmIndex >= questions.length) {
+        const badge = document.getElementById('badge-game-1');
+        badge.textContent = 'Terminé';
+        badge.className = 'self-start sm:self-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-[#1e8e3e]';
+        container.innerHTML = `
+          <div class="text-center py-6 space-y-4">
+            <div class="text-5xl">⚡</div>
+            <h3 class="font-jakarta text-2xl font-extrabold text-slate-900">Quiz Chrono terminé !</h3>
+            <p class="text-slate-600">Tu as accumulé <strong class="text-[#1a73e8]">${appState.studentSession.scores.g1} points</strong> sur ce mini-jeu.</p>
+            <button onclick="selectMiniGame(2)" class="px-6 py-3.5 rounded-2xl bg-[#f9ab00] hover:bg-amber-500 text-slate-950 font-jakarta font-bold btn-3d btn-3d-amber inline-flex items-center gap-2 cursor-pointer">
+              <span>Passer au Jeu 2 : Vrai ou Faux</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+        refreshIcons();
+        return;
+      }
+
+      const q = questions[qcmIndex];
+      qcmAnswered = false;
+      qcmTimeLeft = 20;
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#1a73e8]">Question ${qcmIndex + 1} / ${questions.length}</span>
+            <div id="qcm-timer-pill" class="px-3.5 py-1 rounded-full bg-blue-50 text-[#1a73e8] font-display font-bold text-sm border border-blue-200">
+              ⏱️ <span id="qcm-seconds">20</span>s
+            </div>
+          </div>
+
+          <h3 class="font-jakarta text-xl sm:text-2xl font-extrabold text-slate-900">${escapeHtml(q.question)}</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${q.options.map((opt, idx) => `
+              <button id="qcm-opt-${idx}" onclick="answerQcm(${idx})"
+                class="p-4 rounded-2xl border-2 border-slate-200 hover:border-[#1a73e8] hover:bg-blue-50/40 text-left font-semibold text-slate-800 transition flex items-center gap-3 cursor-pointer">
+                <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-jakarta font-extrabold text-sm flex items-center justify-center shrink-0">
+                  ${String.fromCharCode(65 + idx)}
+                </span>
+                <span>${escapeHtml(opt)}</span>
+              </button>
+            `).join('')}
+          </div>
+
+          <div id="qcm-feedback" class="hidden p-4 rounded-2xl text-sm"></div>
+
+          <div class="flex justify-end">
+            <button id="qcm-next-btn" onclick="qcmIndex++; renderQcmGame();" class="hidden px-6 py-3 rounded-xl bg-[#1a73e8] hover:bg-blue-600 text-white font-bold text-sm btn-3d btn-3d-blue cursor-pointer">
+              Question suivante →
+            </button>
+          </div>
+        </div>
+      `;
+
+      qcmTimerInterval = setInterval(() => {
+        if (qcmAnswered) {
+          clearInterval(qcmTimerInterval);
+          return;
+        }
+        qcmTimeLeft--;
+        const secEl = document.getElementById('qcm-seconds');
+        const pillEl = document.getElementById('qcm-timer-pill');
+        if (secEl) secEl.textContent = Math.max(0, qcmTimeLeft);
+        if (pillEl && qcmTimeLeft <= 5) {
+          pillEl.className = 'px-3.5 py-1 rounded-full bg-rose-50 text-[#d93025] font-display font-bold text-sm border border-rose-200 animate-pulse';
+        }
+        if (qcmTimeLeft <= 0) {
+          clearInterval(qcmTimerInterval);
+          answerQcm(-1);
+        }
+      }, 1000);
+    }
+
+    function answerQcm(chosenIdx) {
+      if (qcmAnswered) return;
+      qcmAnswered = true;
+      clearInterval(qcmTimerInterval);
+
+      const q = appState.courseData.games.qcm[qcmIndex];
+      const feedback = document.getElementById('qcm-feedback');
+      const nextBtn = document.getElementById('qcm-next-btn');
+
+      q.options.forEach((_, idx) => {
+        const btn = document.getElementById(`qcm-opt-${idx}`);
+        btn.disabled = true;
+        if (idx === q.correctIndex) {
+          btn.classList.remove('border-slate-200');
+          btn.classList.add('border-[#1e8e3e]', 'bg-emerald-50', 'text-emerald-950');
+        } else if (idx === chosenIdx) {
+          btn.classList.remove('border-slate-200');
+          btn.classList.add('border-[#d93025]', 'bg-rose-50', 'text-rose-950');
+        }
+      });
+
+      const isCorrect = chosenIdx === q.correctIndex;
+      if (isCorrect) {
+        const earned = 100 + Math.max(0, qcmTimeLeft) * 5;
+        appState.studentSession.scores.g1 += earned;
+        syncStudentToLiveRoom();
+        feedback.className = 'p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium';
+        feedback.innerHTML = `<strong>✅ Bonne réponse (+${earned} pts) !</strong> ${escapeHtml(q.explanation)}`;
+      } else {
+        feedback.className = 'p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-medium';
+        feedback.innerHTML = `<strong>❌ ${chosenIdx === -1 ? 'Temps écoulé !' : 'Pas tout à fait.'}</strong> ${escapeHtml(q.explanation)}`;
+      }
+
+      feedback.classList.remove('hidden');
+      nextBtn.classList.remove('hidden');
+    }
+
+    // --- MINI-JEU 2 : VRAI OU FAUX ---
+    function renderTrueFalseGame() {
+      const items = appState.courseData.games.trueFalse || [];
+      const container = document.getElementById('active-game-container');
+
+      if (tfIndex >= items.length) {
+        const badge = document.getElementById('badge-game-2');
+        badge.textContent = 'Terminé';
+        badge.className = 'self-start sm:self-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-[#1e8e3e]';
+        container.innerHTML = `
+          <div class="text-center py-6 space-y-4">
+            <div class="text-5xl">🎯</div>
+            <h3 class="font-jakarta text-2xl font-extrabold text-slate-900">Vrai ou Faux terminé !</h3>
+            <p class="text-slate-600">Score de ce mini-jeu : <strong class="text-amber-600">${appState.studentSession.scores.g2} points</strong>.</p>
+            <button onclick="selectMiniGame(3)" class="px-6 py-3.5 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-jakarta font-bold btn-3d btn-3d-purple inline-flex items-center gap-2 cursor-pointer">
+              <span>Passer au Jeu 3 : Association de Concepts</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+        refreshIcons();
+        return;
+      }
+
+      const item = items[tfIndex];
+      tfAnswered = false;
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-600">Affirmation ${tfIndex + 1} / ${items.length}</span>
+            <span class="text-xs font-bold text-slate-400">+120 pts par bonne réponse</span>
+          </div>
+
+          <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+            <p class="font-jakarta text-xl sm:text-2xl font-bold text-slate-900">${escapeHtml(item.statement)}</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <button id="tf-btn-true" onclick="answerTrueFalse(true)"
+              class="py-4 px-6 rounded-2xl bg-[#1e8e3e] hover:bg-emerald-600 text-white font-jakarta font-extrabold text-lg btn-3d btn-3d-green cursor-pointer">
+              ✓ VRAI
+            </button>
+            <button id="tf-btn-false" onclick="answerTrueFalse(false)"
+              class="py-4 px-6 rounded-2xl bg-[#d93025] hover:bg-red-600 text-white font-jakarta font-extrabold text-lg btn-3d btn-3d-red cursor-pointer">
+              ✕ FAUX
+            </button>
+          </div>
+
+          <div id="tf-feedback" class="hidden p-4 rounded-2xl text-sm"></div>
+
+          <div class="flex justify-end">
+            <button id="tf-next-btn" onclick="tfIndex++; renderTrueFalseGame();" class="hidden px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm btn-3d btn-3d-amber cursor-pointer">
+              Affirmation suivante →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function answerTrueFalse(choice) {
+      if (tfAnswered) return;
+      tfAnswered = true;
+
+      const item = appState.courseData.games.trueFalse[tfIndex];
+      const feedback = document.getElementById('tf-feedback');
+      const nextBtn = document.getElementById('tf-next-btn');
+      document.getElementById('tf-btn-true').disabled = true;
+      document.getElementById('tf-btn-false').disabled = true;
+
+      if (choice === item.isTrue) {
+        appState.studentSession.scores.g2 += 120;
+        syncStudentToLiveRoom();
+        feedback.className = 'p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-medium';
+        feedback.innerHTML = `<strong>✅ Exact (+120 pts) !</strong> ${escapeHtml(item.explanation)}`;
+      } else {
+        feedback.className = 'p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-sm font-medium';
+        feedback.innerHTML = `<strong>❌ Incorrect.</strong> ${escapeHtml(item.explanation)}`;
+      }
+
+      feedback.classList.remove('hidden');
+      nextBtn.classList.remove('hidden');
+    }
+
+    // --- MINI-JEU 3 : ASSOCIATION DE CONCEPTS ---
+    function initMatchingGame() {
+      const pairs = appState.courseData.games.matching || [];
+      selectedMatchConcept = null;
+      matchedPairsSet = new Set();
+      shuffledMatches = pairs.map((p, idx) => ({ pairIdx: idx, text: p.match }));
+      for (let i = shuffledMatches.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledMatches[i], shuffledMatches[j]] = [shuffledMatches[j], shuffledMatches[i]];
+      }
+    }
+
+    function renderMatchingGame() {
+      const pairs = appState.courseData.games.matching || [];
+      const container = document.getElementById('active-game-container');
+
+      if (matchedPairsSet.size === pairs.length && pairs.length > 0) {
+        const badge = document.getElementById('badge-game-3');
+        badge.textContent = 'Terminé';
+        badge.className = 'self-start sm:self-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-[#1e8e3e]';
+        container.innerHTML = `
+          <div class="text-center py-6 space-y-4">
+            <div class="text-5xl">🧩</div>
+            <h3 class="font-jakarta text-2xl font-extrabold text-slate-900">Toutes les paires sont associées !</h3>
+            <p class="text-slate-600">Score de ce mini-jeu : <strong class="text-purple-600">${appState.studentSession.scores.g3} points</strong>.</p>
+            <button onclick="finishAllGamesAndShowResults()" class="px-7 py-4 rounded-2xl bg-[#1e8e3e] hover:bg-emerald-600 text-white font-jakarta font-bold text-base btn-3d btn-3d-green inline-flex items-center gap-2 cursor-pointer">
+              <span>Voir mon score final</span>
+              <i data-lucide="trophy" class="w-5 h-5"></i>
+            </button>
+          </div>
+        `;
+        refreshIcons();
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-purple-600">Association de Concepts</span>
+              <h3 class="font-jakarta text-xl font-extrabold text-slate-900">Relie chaque notion à sa définition</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-purple-50 text-purple-700 font-bold text-xs border border-purple-200">
+              ${matchedPairsSet.size} / ${pairs.length} paires trouvées
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="space-y-2.5">
+              <p class="text-xs font-extrabold uppercase text-slate-400">1. Notion</p>
+              ${pairs.map((p, idx) => {
+                const isMatched = matchedPairsSet.has(idx);
+                const isSelected = selectedMatchConcept === idx;
+                let cls = 'border-slate-200 bg-white hover:border-purple-400 text-slate-800';
+                if (isMatched) cls = 'border-emerald-300 bg-emerald-50 text-emerald-800 opacity-75 cursor-default';
+                else if (isSelected) cls = 'border-purple-600 bg-purple-50 text-purple-950 ring-2 ring-purple-200';
+                return `
+                  <button ${isMatched ? 'disabled' : ''} onclick="pickMatchConcept(${idx})"
+                    class="w-full p-3.5 rounded-xl border-2 text-left font-bold text-sm transition cursor-pointer ${cls}">
+                    ${escapeHtml(p.concept)}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="space-y-2.5">
+              <p class="text-xs font-extrabold uppercase text-slate-400">2. Définition correspondante</p>
+              ${shuffledMatches.map(m => {
+                const isMatched = matchedPairsSet.has(m.pairIdx);
+                let cls = 'border-slate-200 bg-white hover:border-purple-400 text-slate-700';
+                if (isMatched) cls = 'border-emerald-300 bg-emerald-50 text-emerald-800 opacity-75 cursor-default';
+                return `
+                  <button ${isMatched ? 'disabled' : ''} onclick="pickMatchDefinition(${m.pairIdx})"
+                    class="w-full p-3.5 rounded-xl border-2 text-left font-medium text-sm transition cursor-pointer ${cls}">
+                    ${escapeHtml(m.text)}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function pickMatchConcept(idx) {
+      selectedMatchConcept = idx;
+      renderMatchingGame();
+    }
+
+    function pickMatchDefinition(defPairIdx) {
+      if (selectedMatchConcept === null) {
+        showToast('Sélectionne d\'abord une notion à gauche.', 'warning');
+        return;
+      }
+      if (selectedMatchConcept === defPairIdx) {
+        matchedPairsSet.add(defPairIdx);
+        selectedMatchConcept = null;
+        appState.studentSession.scores.g3 += 100;
+        syncStudentToLiveRoom();
+        showToast('Paire validée (+100 pts) !', 'success');
+      } else {
+        selectedMatchConcept = null;
+        showToast('Cette définition ne correspond pas à cette notion.', 'error');
+      }
+      renderMatchingGame();
+    }
+
+    // Écran final de résultats
+    function finishAllGamesAndShowResults() {
+      clearInterval(qcmTimerInterval);
+      appState.studentSession.finished = true;
+      updateStudentProgress('Parcours terminé ✓', true);
+
+      const s = appState.studentSession.scores;
+      const total = getStudentTotalScore();
+
+      document.getElementById('final-score-g1').textContent = `${s.g1} pts`;
+      document.getElementById('final-score-g2').textContent = `${s.g2} pts`;
+      document.getElementById('final-score-g3').textContent = `${s.g3} pts`;
+      document.getElementById('final-total-points').textContent = `${total} points`;
+
+      const rankTag = document.getElementById('result-rank-tag');
+      if (total >= 900) rankTag.textContent = '🏆 Maître du Cours';
+      else if (total >= 550) rankTag.textContent = '⭐ Explorateur Confirmé';
+      else rankTag.textContent = '🚀 Apprenti Curieux';
+
+      showStudentStage('results');
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 75, spread: 70, origin: { y: 0.65 } });
+      }
+    }
+
+    function replayGamesForStudent() {
+      appState.studentSession.scores = { g1: 0, g2: 0, g3: 0 };
+      appState.studentSession.finished = false;
+      resetGameBadges();
+      syncStudentToLiveRoom();
+      showStudentStage('games');
+      selectMiniGame(1);
+    }
+
+    // =========================================================================
+    // ESPACE ENSEIGNANT : STUDIO DE CRÉATION & SALLE EN DIRECT
+    // =========================================================================
+    function setQuickTopic(topic) {
+      document.getElementById('topic-input').value = topic;
+    }
+
+    function loadInstantDemoCourse() {
+      appState.courseData = structuredClone(DEMO_SOLAR_COURSE);
+      document.getElementById('topic-input').value = appState.courseData.title;
+      renderTeacherEditor();
+      showToast('Cours démo "Système Solaire" chargé !', 'success');
+    }
+
+    function generateCourseWithAI() {
+      const topic = document.getElementById('topic-input').value.trim() || 'Les secrets du Système Solaire';
+      const level = document.getElementById('level-select').value;
+      const tone = document.getElementById('tone-select').value;
+
+      const btn = document.getElementById('generate-btn');
+      const loadingBox = document.getElementById('ai-loading-box');
+      btn.disabled = true;
+      loadingBox.classList.remove('hidden');
+
+      setTimeout(() => {
+        appState.courseData = buildStructuredCourseFromTopic(topic, level, tone);
+        renderTeacherEditor();
+        btn.disabled = false;
+        loadingBox.classList.add('hidden');
+        showToast(`Cours généré sur "${topic}" !`, 'success');
+      }, 650);
+    }
+
+    function buildStructuredCourseFromTopic(topic, level, tone) {
+      const lower = topic.toLowerCase();
+
+      if (lower.includes('solaire')) {
+        return { ...structuredClone(DEMO_SOLAR_COURSE), title: topic, level };
+      }
+      if (lower.includes('photosynth')) {
+        return { title: topic, level, ...structuredClone(PRESET_TOPICS_DB.photosynthese) };
+      }
+      if (lower.includes('volcan') || lower.includes('séisme') || lower.includes('seisme')) {
+        return { title: topic, level, ...structuredClone(PRESET_TOPICS_DB.volcans) };
+      }
+      if (lower.includes('révolution') || lower.includes('revolution') || lower.includes('1789')) {
+        return { title: topic, level, ...structuredClone(PRESET_TOPICS_DB.revolution) };
+      }
+      if (lower.includes('fraction')) {
+        return { title: topic, level, ...structuredClone(PRESET_TOPICS_DB.fractions) };
+      }
+
+      // Générateur dynamique structuré pour tout autre thème libre
+      return {
+        title: topic,
+        level,
+        sections: [
+          {
+            heading: `1. Comprendre les bases : ${topic}`,
+            text: `Ce cours (${tone.toLowerCase()}) explore les fondamentaux de <span class="course-highlight">${escapeHtml(topic)}</span> pour le niveau <span class="course-highlight">${escapeHtml(level)}</span>. Identifier le contexte général permet de donner du sens à chaque notion étudiée.`
+          },
+          {
+            heading: '2. Notions clés et mécanismes essentiels',
+            text: `L'analyse de <span class="course-highlight">${escapeHtml(topic)}</span> repose sur l'observation des <span class="course-highlight">causes principales</span>, des étapes d'évolution et des <span class="course-highlight">conséquences concrètes</span> observables.`
+          },
+          {
+            heading: '3. Synthèse à retenir avant les défis',
+            text: `Pour réussir les mini-jeux sur <span class="course-highlight">${escapeHtml(topic)}</span>, appuie-toi sur le <span class="course-highlight">vocabulaire précis</span> du cours et vérifie chaque affirmation avec méthode.`
+          }
+        ],
+        games: {
+          qcm: [
+            {
+              question: 'Quel est le sujet central de cette séance ?',
+              options: [topic, 'La géologie lunaire avancée', 'La gastronomie médiévale', 'L\'architecture gothique'],
+              correctIndex: 0,
+              explanation: `Cette séance est consacrée à : "${topic}".`
+            },
+            {
+              question: 'À quel niveau scolaire ce support pédagogique est-il destiné ?',
+              options: [level, 'Maternelle petite section', 'Doctorat universitaire', 'Formation continue'],
+              correctIndex: 0,
+              explanation: `Le contenu est adapté au niveau : ${level}.`
+            },
+            {
+              question: 'Quelle approche permet d\'analyser efficacement ce thème ?',
+              options: [
+                'Relier les causes principales aux conséquences observées',
+                'Mémoriser sans chercher à comprendre le sens',
+                'Ignorer les notions surlignées dans le cours',
+                'Répondre sans lire les propositions'
+              ],
+              correctIndex: 0,
+              explanation: 'Relier les causes et les conséquences structure la compréhension.'
+            },
+            {
+              question: 'Combien de mini-jeux interactifs permettent de valider ce cours ?',
+              options: ['3 mini-jeux', '1 seul quiz', '6 épreuves', 'Aucun jeu'],
+              correctIndex: 0,
+              explanation: 'L\'élève réalise le Quiz Chrono, le Vrai/Faux et l\'Association de Concepts.'
+            }
+          ],
+          trueFalse: [
+            {
+              statement: `Les notions clés du cours sur "${topic}" peuvent être surlignées pendant la lecture.`,
+              isTrue: true,
+              explanation: 'Vrai : le bouton de surlignage met en évidence les notions essentielles.'
+            },
+            {
+              statement: 'Il est impossible de relire le cours une fois les mini-jeux lancés.',
+              isTrue: false,
+              explanation: 'Faux : le bouton "Relire le cours" reste disponible à tout instant.'
+            },
+            {
+              statement: `Ce cours est calibré pour le niveau : ${level}.`,
+              isTrue: true,
+              explanation: 'Vrai : il correspond au niveau choisi lors de la création.'
+            },
+            {
+              statement: 'Chaque bonne réponse augmente le score synchronisé avec l\'enseignant.',
+              isTrue: true,
+              explanation: 'Vrai : le tableau de bord de la salle se met à jour en direct.'
+            }
+          ],
+          matching: [
+            { concept: 'Thème étudié', match: topic },
+            { concept: 'Niveau scolaire', match: level },
+            { concept: 'Quiz Chrono', match: 'QCM chronométré avec bonus de rapidité' },
+            { concept: 'Concepts', match: 'Association entre notions clés et définitions' }
+          ]
+        }
+      };
+    }
+
+    function renderTeacherEditor() {
+      document.getElementById('edit-course-title').value = appState.courseData.title || '';
+      document.getElementById('edit-course-level').value = appState.courseData.level || '';
+
+      const editorContainer = document.getElementById('teacher-sections-editor');
+      editorContainer.innerHTML = (appState.courseData.sections || []).map((sec, idx) => `
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase text-[#1a73e8]">Partie ${idx + 1}</span>
+          </div>
+          <input type="text" value="${escapeAttr(sec.heading)}" oninput="updateSectionHeading(${idx}, this.value)"
+            placeholder="Titre de la partie"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-sm text-slate-800" />
+          <textarea rows="3" oninput="updateSectionText(${idx}, this.value)"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-700">${escapeHtml(sec.text)}</textarea>
+        </div>
+      `).join('');
+
+      const qcm = appState.courseData.games.qcm || [];
+      const tf = appState.courseData.games.trueFalse || [];
+      const matching = appState.courseData.games.matching || [];
+
+      document.getElementById('preview-g1-count').textContent = `${qcm.length} questions prêtes • Bonus rapidité actif`;
+      document.getElementById('preview-g1-sample').textContent = qcm[0] ? `Ex: « ${qcm[0].question} »` : '';
+
+      document.getElementById('preview-g2-count').textContent = `${tf.length} affirmations avec explications`;
+      document.getElementById('preview-g2-sample').textContent = tf[0] ? `Ex: « ${tf[0].statement} »` : '';
+
+      document.getElementById('preview-g3-count').textContent = `${matching.length} paires notion ↔ définition`;
+      document.getElementById('preview-g3-sample').textContent = matching[0] ? `Ex: ${matching[0].concept} ↔ ${matching[0].match}` : '';
+    }
+
+    function syncEditorToCourseData() {
+      appState.courseData.title = document.getElementById('edit-course-title').value;
+      appState.courseData.level = document.getElementById('edit-course-level').value;
+    }
+
+    function updateSectionHeading(idx, val) {
+      if (appState.courseData.sections[idx]) appState.courseData.sections[idx].heading = val;
+    }
+
+    function updateSectionText(idx, val) {
+      if (appState.courseData.sections[idx]) appState.courseData.sections[idx].text = val;
+    }
+
+    function launchLiveClassroom() {
+      syncEditorToCourseData();
+      const code = appState.liveRoom?.code || generateRoomCode();
+      const room = {
+        code,
+        courseData: structuredClone(appState.courseData),
+        students: appState.liveRoom?.code === code ? appState.liveRoom.students : {},
+        createdAt: Date.now()
+      };
+      appState.liveRoom = room;
+      saveRoomToStorage(room);
+
+      document.getElementById('join-room-code').value = code;
+      renderTeacherLiveDashboard();
+      showToast(`Salle ${code} ouverte en direct !`, 'success');
+    }
+
+    function closeLiveRoomAndEdit() {
+      appState.liveRoom = null;
+      renderTeacherLiveDashboard();
+      showToast('Session clôturée. Vous pouvez modifier ou générer un nouveau cours.', 'info');
+    }
+
+    function copyLiveRoomLink() {
+      if (!appState.liveRoom) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', appState.liveRoom.code);
+      const textToCopy = url.toString();
+
+      // Fallback compatible iFrame via textarea + execCommand
+      const tempInput = document.createElement('textarea');
+      tempInput.value = textToCopy;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Lien direct pour la salle ${appState.liveRoom.code} copié !`, 'success');
+      } catch {
+        showToast(`Code de salle à partager : ${appState.liveRoom.code}`, 'info');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // Permet à l'enseignant de tester son tableau de bord immédiatement en un clic
+    function simulateDemoStudent() {
+      if (!appState.liveRoom) return;
+      const sampleNames = ['Camille', 'Lucas', 'Inès', 'Nathan', 'Chloé', 'Yanis', 'Emma', 'Hugo'];
+      const room = getRoomByCode(appState.liveRoom.code) || appState.liveRoom;
+      const count = Object.keys(room.students || {}).length;
+      const name = sampleNames[count % sampleNames.length] + (count >= sampleNames.length ? ` ${count + 1}` : '');
+      const avatar = AVATARS[count % AVATARS.length];
+      const randomScore = (Math.floor(Math.random() * 8) + 3) * 100;
+      const finished = Math.random() > 0.45;
+      const id = 'sim_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+
+      room.students[id] = {
+        id,
+        name,
+        avatar,
+        progressLabel: finished ? 'Parcours terminé ✓' : 'Jeu 2/3 : Vrai / Faux',
+        scores: { g1: Math.floor(randomScore * 0.4), g2: Math.floor(randomScore * 0.3), g3: Math.floor(randomScore * 0.3) },
+        totalScore: randomScore,
+        finished,
+        updatedAt: Date.now()
+      };
+      appState.liveRoom = room;
+      saveRoomToStorage(room);
+      renderTeacherLiveDashboard();
+      showToast(`${name} a rejoint la salle !`, 'info');
+    }
+
+    function renderTeacherLiveDashboard() {
+      const dashboard = document.getElementById('teacher-live-dashboard');
+      const studio = document.getElementById('teacher-creation-studio');
+
+      if (!appState.liveRoom) {
+        dashboard.classList.add('hidden');
+        studio.classList.remove('hidden');
+        return;
+      }
+
+      const freshRoom = getRoomByCode(appState.liveRoom.code) || appState.liveRoom;
+      appState.liveRoom = freshRoom;
+
+      dashboard.classList.remove('hidden');
+      studio.classList.add('hidden');
+
+      document.getElementById('live-course-title').textContent = freshRoom.courseData.title || 'Cours en direct';
+      document.getElementById('live-room-code-display').textContent = freshRoom.code;
+
+      const students = Object.values(freshRoom.students || {});
+      document.getElementById('live-students-counter').textContent =
+        `${students.length} élève${students.length > 1 ? 's' : ''} connecté${students.length > 1 ? 's' : ''}`;
+
+      const summaryText = (freshRoom.courseData.sections || [])
+        .map(s => stripHtml(s.text))
+        .join(' ');
+      document.getElementById('live-course-summary').textContent = summaryText;
+
+      const listEl = document.getElementById('live-students-list');
+      if (students.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-12 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 space-y-2">
+            <div class="text-4xl">📡</div>
+            <p class="font-jakarta font-bold text-slate-700">En attente des élèves...</p>
+            <p class="text-xs text-slate-500 max-w-sm mx-auto">
+              Dès qu'un élève saisit le code <strong>${freshRoom.code}</strong>, son prénom, son avatar et son score apparaîtront ici en direct.
+            </p>
+          </div>
+        `;
+      } else {
+        const sorted = [...students].sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
+        listEl.innerHTML = sorted.map(st => `
+          <div class="p-4 rounded-2xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+            <div class="flex items-center gap-3">
+              <span class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-xl">${st.avatar}</span>
+              <div>
+                <p class="font-jakarta font-bold text-slate-900">${escapeHtml(st.name)}</p>
+                <p class="text-xs font-semibold ${st.finished ? 'text-[#1e8e3e]' : 'text-slate-500'}">
+                  ${st.finished ? '🏆 Parcours terminé' : escapeHtml(st.progressLabel || 'En cours')}
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3.5 py-1.5 rounded-xl">
+              <i class="fa-solid fa-star text-[#f9ab00] text-sm"></i>
+              <span class="font-display font-bold text-amber-800">${st.totalScore || 0} pts</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const podiumEl = document.getElementById('live-podium-container');
+      const ranked = [...students].sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0)).slice(0, 3);
+      if (ranked.length === 0) {
+        podiumEl.innerHTML = `<p class="text-xs text-slate-500 italic py-4 text-center">Le podium s'affichera dès les premiers points marqués.</p>`;
+      } else {
+        const medals = ['🥇', '🥈', '🥉'];
+        podiumEl.innerHTML = ranked.map((st, idx) => `
+          <div class="p-3 rounded-2xl bg-white border border-amber-200/80 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl">${medals[idx]}</span>
+              <span class="text-lg">${st.avatar}</span>
+              <span class="font-bold text-sm text-slate-800">${escapeHtml(st.name)}</span>
+            </div>
+            <span class="font-display font-bold text-sm text-amber-700">${st.totalScore || 0} pts</span>
+          </div>
+        `).join('');
+      }
+      refreshIcons();
+    }
+
+    // =========================================================================
+    // TIROIR DE RELECTURE DU COURS
+    // =========================================================================
+    function openCourseDrawer() {
+      const data = appState.studentSession
+        ? appState.courseData
+        : (appState.liveRoom?.courseData || appState.courseData);
+      document.getElementById('drawer-course-title').textContent = data.title || 'Support de cours';
+      document.getElementById('drawer-course-content').innerHTML = (data.sections || []).map((sec, idx) => `
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+          <h4 class="font-jakarta font-extrabold text-base text-slate-900">${idx + 1}. ${escapeHtml(sec.heading)}</h4>
+          <p class="text-sm text-slate-700">${sec.text}</p>
+        </div>
+      `).join('');
+      document.getElementById('course-drawer-modal').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeCourseDrawer() {
+      document.getElementById('course-drawer-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // UTILITAIRES DE SÉCURITÉ HTML
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, '&#39;');
+    }
+
+    function stripHtml(html) {
+      const div = document.createElement('div');
+      div.innerHTML = html || '';
+      return div.textContent || div.innerText || '';
+    }
+
+    // =========================================================================
+    // ÉCOUTEURS DE SYNCHRONISATION & INITIALISATION
+    // =========================================================================
+    if (broadcastChannel) {
+      broadcastChannel.onmessage = (event) => {
+        if (event.data?.type === 'ROOM_UPDATED' && appState.liveRoom?.code === event.data.room?.code) {
+          appState.liveRoom = event.data.room;
+          if (appState.mode === 'teacher') {
+            renderTeacherLiveDashboard();
+          }
+        }
+      };
+    }
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_ROOMS_KEY && appState.liveRoom && appState.mode === 'teacher') {
+        renderTeacherLiveDashboard();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAvatarPicker();
+      renderTeacherEditor();
+
+      // Pré-remplissage automatique du code de salle via ?room=XXXX si présent dans l'URL
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam) {
+        document.getElementById('join-room-code').value = roomParam.trim().toUpperCase().slice(0, 4);
+      }
+
+      refreshIcons();
+    });
+  </script>
+</body>
+</html>
